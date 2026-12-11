@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мэдээллийн Технологи - Цахим Хичээл ба Шалгалтын Систем</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    .no-select { user-select: none; -webkit-user-select: none; }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #1d4ed8; font-weight: 700; }
+    .tab-inactive { color: #64748b; font-weight: 500; }
+    .tab-inactive:hover { color: #0f172a; }
+    .lesson-content { white-space: pre-wrap; line-height: 1.75; }
+    .docx-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    .docx-preview td, .docx-preview th { border: 1px solid #cbd5e1; padding: 6px 10px; font-size: 0.875rem; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Дээд удирдлагын самбар -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between h-16 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-2.5 rounded-xl shadow-sm">
+            <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">МТ Цахим Хичээл &amp; Шалгалтын Систем</h1>
+            <p class="text-[11px] text-slate-500 font-medium">6–12-р анги • ППТ • Ажлын хуудас • Интерактив • Шалгалт</p>
+          </div>
+        </div>
+
+        <!-- Багшийн удирдлага -->
+        <div id="teacherHeaderControls" class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+            <span class="text-xs font-semibold text-slate-50 px-2">Анги:</span>
+            <select id="activeClassSelect" onchange="handleClassChange()" class="bg-white text-slate-900 text-xs sm:text-sm font-bold rounded-md px-2.5 py-1 shadow-sm focus:outline-none">
+              <option value="6а">6а</option>
+              <option value="6б">6б</option>
+              <option value="7а">7а</option>
+              <option value="7б">7б</option>
+              <option value="8а">8а</option>
+              <option value="8б">8б</option>
+              <option value="9а">9а</option>
+              <option value="9б">9б</option>
+              <option value="10а">10а</option>
+              <option value="11а">11а</option>
+              <option value="12а">12а</option>
+            </select>
+          </div>
+
+          <button onclick="openTeacherSettingsModal()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-300 transition">
+            <i data-lucide="link" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span>Google Sheet / Тохиргоо</span>
+          </button>
+
+          <button onclick="copyStudentShareLink()" class="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold px-3 py-2 rounded-lg border border-blue-200 transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>Сурагчийн линк</span>
+          </button>
+
+          <button onclick="enableStudentLockMode()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span>Сурагчийн горим</span>
+          </button>
+        </div>
+
+        <!-- Сурагчийн горим идэвхтэй үед -->
+        <div id="studentLockHeaderControls" class="hidden items-center gap-2.5">
+          <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-full border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            Сурагчийн горим
+          </span>
+          <button onclick="openTeacherUnlockModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span>Багш</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Үндсэн табууд -->
+      <nav id="mainNavTabs" class="flex items-center gap-6 border-t border-slate-100 overflow-visible">
+        <div id="lessonsTabWrapper" class="relative inline-flex items-center">
+          <button type="button" id="tab-lessons" onclick="handleLessonsTabClick(event)" class="tab-inactive py-3 text-xs sm:text-sm whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i>
+            <span class="font-bold text-blue-600">Хичээл</span>
+            <span id="navSelectedGradeBadge" class="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-lg">6-р анги</span>
+            <span id="lessonLockStatusIcon" class="hidden text-amber-600"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+            <i id="lessonsDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 text-blue-600 transition-transform duration-200"></i>
+          </button>
+
+          <div id="lessonsGradeDropdownMenu" class="hidden absolute left-0 top-full mt-0.5 w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+            <div class="px-3 py-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+              Анги сонгох (6–12)
+            </div>
+            <div id="lessonsDropdownItems" class="py-1"></div>
+          </div>
+        </div>
+
+        <button id="tab-gradebook" onclick="switchTab('gradebook')" class="tab-active teacher-only-tab py-3 text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="layout-list" class="w-4 h-4"></i>
+          Дүнгийн хүснэгт
+        </button>
+        <button id="tab-exam-builder" onclick="switchTab('exam-builder')" class="tab-inactive teacher-only-tab py-3 text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="file-edit" class="w-4 h-4"></i>
+          Шалгалтын материал бэлдэх
+        </button>
+        <button id="tab-student-portal" onclick="switchTab('student-portal')" class="tab-inactive py-3 text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          Шалгалт өгөх
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 0. ХИЧЭЭЛ ТАБ -->
+    <section id="view-lessons" class="hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-50 text-blue-600">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 id="selectedGradeMainHeading" class="text-base sm:text-lg font-extrabold text-slate-900">6-р ангийн хичээлийн сан</h2>
+              <p class="text-xs text-slate-500">Дээрх «Хичээл 6-р анги ▼» товч дээр дарж ангиа солино уу</p>
+            </div>
+          </div>
+
+          <button id="addLessonTeacherBtn" onclick="openLessonEditorModal(null)" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Материал оруулах (ППТ / Word / Интерактив)</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="subcat-ppt" onclick="selectLessonCategory('ppt')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
+              <i data-lucide="presentation" class="w-4 h-4"></i>
+              <span>ППТ (Слайд)</span>
+              <span id="count-ppt" class="text-[11px] px-2 py-0.5 rounded-full">0</span>
+            </button>
+
+            <button id="subcat-worksheet" onclick="selectLessonCategory('worksheet')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Ажлын хуудас</span>
+              <span id="count-worksheet" class="text-[11px] px-2 py-0.5 rounded-full">0</span>
+            </button>
+
+            <button id="subcat-interactive" onclick="selectLessonCategory('interactive')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
+              <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+              <span>Интерактив</span>
+              <span id="count-interactive" class="text-[11px] px-2 py-0.5 rounded-full">0</span>
+            </button>
+          </div>
+
+          <div class="relative min-w-[210px] flex-1 sm:flex-initial">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input id="lessonSearchInput" type="text" oninput="renderLessonsView()" placeholder="Сэдвээр хайх..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 id="lessonListHeaderTitle" class="text-sm font-extrabold text-slate-800">6-р анги • ППТ</h3>
+            <span id="lessonCountTag" class="text-xs font-bold text-slate-500 bg-slate-200/70 px-2.5 py-0.5 rounded-full">0</span>
+          </div>
+          <div id="lessonsSidebarList" class="space-y-2.5 max-h-[640px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <div id="lessonDetailCard" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-sm min-h-[450px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. ДҮНГИЙН ХҮСНЭГТ -->
+    <section id="view-gradebook" class="space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Нийт сурагч</p>
+          <p id="statTotalStudents" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Ангийн дундаж</p>
+          <p id="statClassAverage" class="text-2xl font-extrabold text-blue-600 mt-1">0%</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Амжилт (I–VI)</p>
+          <p id="statPassRate" class="text-2xl font-extrabold text-emerald-600 mt-1">0%</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500">Чанар (I–III)</p>
+          <p id="statQualityRate" class="text-2xl font-extrabold text-indigo-600 mt-1">0%</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Сурагчдын дүнгийн бүртгэл (<span id="currentClassLabel" class="text-blue-600">6а</span> анги)</h2>
+            <p id="googleSyncStatusBanner" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="syncStudentsFromGoogleSheet()" class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Sheet-ээс шинэчлэх</span>
+            </button>
+
+            <label class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Excel оруулах</span>
+              <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden" />
+            </label>
+
+            <button onclick="exportGradesToExcel()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Excel татах</span>
+            </button>
+
+            <button onclick="clearCurrentClassStudents()" class="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-3 py-2 rounded-xl transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Цэвэрлэх</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+            <div class="relative flex-1 max-w-xs">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input id="studentSearchInput" type="text" oninput="renderGradebook()" placeholder="Сурагчийн нэрээр хайх..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <select id="gradeStatusFilter" onchange="renderGradebook()" class="text-xs sm:text-sm border border-slate-200 rounded-xl px-3 py-1.5 bg-slate-50 font-medium text-slate-700">
+              <option value="all">Бүх сурагч</option>
+              <option value="completed">Шалгалт өгсөн</option>
+              <option value="pending">Өгөөгүй</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="newStudentNameInput" type="text" placeholder="Шинэ сурагчийн нэр..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="addSingleStudent()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+              + Нэмэх
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4 w-12">№</th>
+                <th class="py-3 px-4">Сурагчийн Овог Нэр</th>
+                <th class="py-3 px-4">Өгсөн шалгалт</th>
+                <th class="py-3 px-4 w-32 text-center">Дүн (%)</th>
+                <th class="py-3 px-4 w-24 text-center">Түвшин</th>
+                <th class="py-3 px-4 w-28 text-center">Үнэлгээ</th>
+                <th class="py-3 px-4 w-24 text-center">Эрх / Устгах</th>
+              </tr>
+            </thead>
+            <tbody id="gradebookTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ШАЛГАЛТЫН МАТЕРИАЛ БЭЛДЭХ -->
+    <section id="view-exam-builder" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-slate-900 text-sm">Шалгалтын сан (6–12)</h3>
+            <button onclick="createNewExamTemplate()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition">
+              + Шинэ материал
+            </button>
+          </div>
+
+          <div id="examGradeFilterPills" class="flex flex-wrap gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200/70"></div>
+          <div id="examListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <h3 class="text-base font-extrabold text-slate-900">Шалгалтын материал засварлах</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-2 rounded-xl cursor-pointer transition">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>Word (.docx)</span>
+                <input type="file" accept=".docx" onchange="handleWordFileUpload(event)" class="hidden" />
+              </label>
+              <button onclick="openBulkQuestionModal()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl transition">
+                <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                <span>Текст хуулах</span>
+              </button>
+              <button id="saveAndPublishExamBtn" onclick="saveCurrentExam()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>Хадгалах ба Сурагчдад илгээх</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Нэгж сэдэв / Шалгалтын нэр</label>
+              <input id="examTitleInput" type="text" placeholder="Жишээ: 1-р бүлэг: Мэдээлэл ба Компьютер" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Анги (6–12)</label>
+              <select id="examGradeLevelInput" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-bold text-blue-700">
+                <option value="6-р анги">6-р анги</option>
+                <option value="7-р анги">7-р анги</option>
+                <option value="8-р анги">8-р анги</option>
+                <option value="9-р анги">9-р анги</option>
+                <option value="10-р анги">10-р анги</option>
+                <option value="11-р анги">11-р анги</option>
+                <option value="12-р анги">12-р анги</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Хугацаа (минут)</label>
+              <input id="examDurationInput" type="number" min="1" max="180" value="25" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-extrabold text-blue-700" />
+            </div>
+
+            <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs text-slate-500 mr-1">Хугацаа:</span>
+                <button type="button" onclick="setExamDurationPreset(10)" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-blue-50">10м</button>
+                <button type="button" onclick="setExamDurationPreset(15)" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-blue-50">15м</button>
+                <button type="button" onclick="setExamDurationPreset(20)" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-blue-50">20м</button>
+                <button type="button" onclick="setExamDurationPreset(25)" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-blue-50">25м</button>
+                <button type="button" onclick="setExamDurationPreset(30)" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-blue-50">30м</button>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="examActiveCheckbox" type="checkbox" checked class="w-4 h-4 text-blue-600 rounded" />
+                <span class="text-xs font-bold text-slate-700">Сурагчдад нээлттэй</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <p class="text-xs sm:text-sm font-bold text-slate-800">Нийт асуулт: <span id="questionCountBadge" class="text-blue-600">0</span></p>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addEmptyQuestions(1)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-1.5 rounded-xl">
+                + 1 асуулт
+              </button>
+              <button type="button" onclick="addEmptyQuestions(5)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+                + 5 асуулт
+              </button>
+            </div>
+          </div>
+
+          <div id="questionsBuilderContainer" class="space-y-4 max-h-[500px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. СУРАГЧИЙН ШАЛГАЛТ ӨГӨХ ХЭСЭГ -->
+    <section id="view-student-portal" class="hidden max-w-2xl mx-auto">
+      <div id="studentLoginCard" class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+        <div class="text-center space-y-2">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 text-blue-600 mx-auto">
+            <i data-lucide="user-check" class="w-7 h-7"></i>
+          </div>
+          <h2 class="text-xl font-extrabold text-slate-900">Цахим Шалгалтын Танхим</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Анги, өөрийн нэр, шалгалтын сэдвээ сонгоно уу. <span class="text-amber-700 font-semibold">Шалгалтыг зөвхөн 1 удаа өгнө.</span></p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">1. Ангиа сонгох</label>
+            <select id="studentClassSelect" onchange="handleStudentClassSelect()" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+              <option value="6а">6а анги</option>
+              <option value="6б">6б анги</option>
+              <option value="7а">7а анги</option>
+              <option value="7б">7б анги</option>
+              <option value="8а">8а анги</option>
+              <option value="8б">8б анги</option>
+              <option value="9а">9а анги</option>
+              <option value="9б">9б анги</option>
+              <option value="10а">10а анги</option>
+              <option value="11а">11а анги</option>
+              <option value="12а">12а анги</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">2. Өөрийн нэрээ сонгох</label>
+              <span id="studentListLoadingTag" class="text-xs text-blue-600 font-semibold hidden">Нэрс татаж байна...</span>
+            </div>
+            <select id="studentNameDropdown" onchange="checkStudentEligibility()" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500">
+              <option value="">-- Өөрийн нэрийг сонгоно уу --</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">3. Шалгалтын сэдэв (<span id="studentExamGradeHint" class="text-blue-600">6-р анги</span>)</label>
+              <button type="button" onclick="syncExamsFromGoogleSheet(true)" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                <span>Шалгалт шинэчлэх</span>
+              </button>
+            </div>
+            <select id="studentExamSelect" onchange="checkStudentEligibility()" class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+
+          <div id="alreadyTakenAlert" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-3">
+            <i data-lucide="shield-ban" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+            <div class="text-xs text-rose-800 space-y-1">
+              <p class="font-extrabold text-sm">Та энэ шалгалтыг өгсөн байна!</p>
+              <p id="alreadyTakenDetailText">Шалгалтыг зөвхөн нэг удаа өгөх эрхтэй тул дахин эхлүүлэх боломжгүй.</p>
+            </div>
+          </div>
+
+          <button id="startExamBtn" onclick="startStudentExam()" disabled class="w-full bg-blue-600 disabled:bg-slate-300 disabled:cursor-not-allowed hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="play-circle" class="w-5 h-5"></i>
+            <span>Шалгалт эхлүүлэх</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="studentActiveExamCard" class="hidden bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6 no-select">
+        <div class="sticky top-16 bg-white/95 backdrop-blur z-20 pt-2 pb-4 border-b border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span id="activeExamStudentBadge" class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg"></span>
+              <h3 id="activeExamTitleDisplay" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1"></h3>
+            </div>
+            <div class="flex items-center gap-2 bg-rose-50 border border-rose-200 px-3.5 py-2 rounded-xl">
+              <i data-lucide="timer" class="w-4 h-4 text-rose-600"></i>
+              <span id="examTimerDisplay" class="text-base sm:text-lg font-extrabold text-rose-700 font-mono">00:00</span>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-500">
+              <span>Хариулсан явц</span>
+              <span id="examProgressText">0 / 0 асуулт</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div id="examProgressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="studentQuestionsRenderArea" class="space-y-5"></div>
+
+        <div class="pt-4 border-t border-slate-200 flex justify-end">
+          <button id="submitExamBtn" onclick="submitStudentExam(false)" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span>Шалгалт дуусгах ба Дүн илгээх</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="studentResultCard" class="hidden bg-white p-8 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto">
+          <i data-lucide="award" class="w-9 h-9"></i>
+        </div>
+        <div class="space-y-2">
+          <h3 class="text-2xl font-extrabold text-slate-900">Шалгалт амжилттай илгээгдлээ!</h3>
+          <p id="resultStudentSummary" class="text-sm text-slate-600"></p>
+          <p id="googleSheetSaveBadge" class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 inline-block px-3.5 py-1.5 rounded-full hidden"></p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+          <div>
+            <p class="text-xs font-medium text-slate-500">Авсан оноо</p>
+            <p id="resultScoreText" class="text-xl font-extrabold text-blue-600 mt-0.5">0%</p>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Түвшин</p>
+            <p id="resultLevelText" class="text-xl font-extrabold text-slate-900 mt-0.5">-</p>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500">Үнэлгээ</p>
+            <p id="resultGradeText" class="text-xl font-extrabold text-emerald-600 mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="resetStudentPortalToLogin()" class="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-8 py-3 rounded-xl shadow-sm transition">
+            <span>Дуусгах / Гарах</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- МОДАЛ: Хичээлийн материал оруулах ба засах -->
+  <div id="lessonEditorModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="lessonModalTitle" class="text-lg font-extrabold text-slate-900">Шинэ хичээлийн материал оруулах</h3>
+        <button onclick="closeModal('lessonEditorModal')" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">1. Анги</label>
+          <select id="lessonEditGrade" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-slate-50">
+            <option value="6-р анги">6-р анги</option>
+            <option value="7-р анги">7-р анги</option>
+            <option value="8-р анги">8-р анги</option>
+            <option value="9-р анги">9-р анги</option>
+            <option value="10-р анги">10-р анги</option>
+            <option value="11-р анги">11-р анги</option>
+            <option value="12-р анги">12-р анги</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">2. Цэс / Ангилал</label>
+          <select id="lessonEditCategory" onchange="updateLessonModalPlaceholders()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-blue-50/60 text-blue-800">
+            <option value="ppt">📊 ППТ (Слайд / Танилцуулга)</option>
+            <option value="worksheet">📝 Ажлын хуудас</option>
+            <option value="interactive">🎮 Интерактив дасгал (Код / Холбоос)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="folder-up" class="w-4 h-4 text-blue-600"></i>
+            <span>Компьютерээс файл оруулах:</span>
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <label class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+              <span>Word</span>
+              <input type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="handleLessonFileAttach(event)" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="presentation" class="w-3.5 h-3.5"></i>
+              <span>ППТ</span>
+              <input type="file" accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" onchange="handleLessonFileAttach(event)" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="file" class="w-3.5 h-3.5"></i>
+              <span>PDF</span>
+              <input type="file" accept=".pdf,application/pdf" onchange="handleLessonFileAttach(event)" class="hidden" />
+            </label>
+            <label class="inline-flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+              <span>HTML код</span>
+              <input type="file" accept=".html,.htm" onchange="handleHtmlInteractiveFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div id="attachedFilePreviewBox" class="hidden flex items-center justify-between bg-white border border-slate-200 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="attachedFileTypeBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-700">FILE</span>
+            <span id="attachedFileNameText" class="text-xs font-bold text-slate-800 truncate"></span>
+            <span id="attachedFileSizeText" class="text-[11px] text-slate-400 shrink-0"></span>
+          </div>
+          <button type="button" onclick="clearAttachedLessonFile()" class="text-xs font-bold text-rose-600 hover:underline shrink-0 ml-2">Арилгах</button>
+        </div>
+        <p class="text-[11px] text-slate-500">Сурагчид руу шууд үзэх болон ажиллах хэлбэрээр харагдана.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Бүлэг / Нэгж сэдэв</label>
+          <input id="lessonEditChapter" type="text" placeholder="Жишээ: 1-р бүлэг: Мэдээлэл" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Материалын гарчиг</label>
+          <input id="lessonEditTitle" type="text" placeholder="Жишээ: Оролт, гаралтын төхөөрөмжүүд" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold" />
+        </div>
+      </div>
+
+      <div id="interactiveCodeFieldWrapper" class="space-y-1.5 bg-purple-50/70 border border-purple-200 rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
+            <i data-lucide="code" class="w-4 h-4 text-purple-600"></i>
+            <span>Интерактив HTML / CSS / JS код</span>
+          </label>
+          <span class="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-md">HTML / JS</span>
+        </div>
+        <textarea id="lessonEditHtmlCode" rows="7" placeholder="<div>...</div> <script>...</script> кодоо энд шууд хуулна уу..." class="w-full border border-purple-300 rounded-xl p-3 text-xs font-mono bg-slate-900 text-emerald-300 leading-relaxed"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Онлайн слайд / Интерактив холбоос</label>
+        <input id="lessonEditEmbedUrl" type="url" placeholder="https://docs.google.com/presentation/... эсвэл https://wordwall.net/..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+        <p id="lessonLinkHint" class="text-[11px] text-slate-500 mt-1"></p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Тайлбар / Заавар текст</label>
+        <textarea id="lessonEditContent" rows="4" placeholder="Хичээлийн тайлбар, даалгавар..." class="w-full border border-slate-300 rounded-xl p-3.5 text-sm leading-relaxed"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('lessonEditorModal')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Болих</button>
+        <button onclick="saveLessonFromModal()" class="px-5 py-2.5 text-xs font-bold bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm">Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛ: Багшийн тохиргоо -->
+  <div id="teacherSettingsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <h3 class="text-lg font-extrabold text-slate-900">Google Sheet API ба Нууц кодын тохиргоо</h3>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+        <input id="settingGoogleScriptUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-mono" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Багшийн нууц код (PIN)</label>
+          <input id="settingTeacherPin" type="text" placeholder="1234" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
+          <p class="text-[10px] text-slate-500 mt-1">Багшийн горим руу буцаж орох код</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-blue-700 mb-1">Сурагчийн хичээл үзэх код</label>
+          <input id="settingStudentLessonPin" type="text" placeholder="2026" class="w-full border border-blue-300 rounded-xl px-3 py-2 text-sm font-mono font-bold bg-blue-50/40 text-blue-900" />
+          <p class="text-[10px] text-slate-500 mt-1">Сурагч «Хичээл» товч дарахад асуух код</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <input id="settingAllowLessonsInStudentMode" type="checkbox" checked class="w-4 h-4 text-blue-600 rounded" />
+        <label for="settingAllowLessonsInStudentMode" class="text-xs font-bold text-slate-700 cursor-pointer">Сурагчийн горимд "Хичээл" табыг кодоор нээгдэхээр харуулах</label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('teacherSettingsModal')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Болих</button>
+        <button onclick="saveTeacherSettings()" class="px-5 py-2 text-xs font-bold bg-blue-600 text-white rounded-xl hover:bg-blue-700">Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛ: Сурагчийн горимд ХИЧЭЭЛ рүү кодоор нэвтрэх -->
+  <div id="studentLessonUnlockModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl text-center">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mx-auto">
+        <i data-lucide="key-round" class="w-6 h-6"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold text-slate-900">Хичээлийн сан руу нэвтрэх</h3>
+        <p class="text-xs text-slate-500">Багшийн өгсөн хичээлийн нууц кодыг оруулна уу.</p>
+      </div>
+      <input id="studentLessonPinInput" type="password" onkeydown="if(event.key==='Enter') verifyStudentLessonPin()" placeholder="••••" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-center text-lg font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModal('studentLessonUnlockModal')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Болих</button>
+        <button onclick="verifyStudentLessonPin()" class="px-5 py-2 text-xs font-bold bg-blue-600 text-white rounded-xl hover:bg-blue-700">Нэвтрэх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛ: Багш нэвтрэх -->
+  <div id="teacherUnlockModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-900">Багшийн горим руу нэвтрэх</h3>
+      <input id="unlockPinInput" type="password" onkeydown="if(event.key==='Enter') verifyTeacherUnlockPin()" placeholder="Нууц код (Анхдагч: 1234)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-center text-lg font-bold tracking-widest" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('teacherUnlockModal')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Хаах</button>
+        <button onclick="verifyTeacherUnlockPin()" class="px-5 py-2 text-xs font-bold bg-slate-900 text-white rounded-xl hover:bg-slate-800">Нэвтрэх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛ: Тест олноор хуулах -->
+  <div id="bulkQuestionModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-900">Текстээс тест олноор оруулах</h3>
+      <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 font-mono">
+        1. Асуулт?<br/>A) Хариулт 1<br/>*B) Зөв хариулт (өмнө нь * тавина)<br/>C) Хариулт 3<br/>D) Хариулт 4
+      </p>
+      <textarea id="bulkQuestionsTextarea" rows="10" class="w-full border border-slate-300 rounded-xl p-3 text-sm font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('bulkQuestionModal')" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl">Болих</button>
+        <button onclick="parseBulkQuestionsText()" class="px-5 py-2 text-xs font-bold bg-blue-600 text-white rounded-xl hover:bg-blue-700">Хөрвүүлэх</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mt_secure_exam_system_v17';
+    const SECRET_SALT = 'MT_EDU_2026_SAFE';
+    const GRADE_LEVELS = ['6-р анги', '7-р анги', '8-р анги', '9-р анги', '10-р анги', '11-р анги', '12-р анги'];
+    const CATEGORY_META = {
+      ppt: { label: 'ППТ (Слайд)', badge: 'bg-orange-100 text-orange-800', activeBtn: 'bg-orange-600 text-white shadow-sm' },
+      worksheet: { label: 'Ажлын хуудас', badge: 'bg-emerald-100 text-emerald-800', activeBtn: 'bg-emerald-600 text-white shadow-sm' },
+      interactive: { label: 'Интерактив', badge: 'bg-purple-100 text-purple-800', activeBtn: 'bg-purple-600 text-white shadow-sm' }
+    };
+
+    const SAMPLE_INTERACTIVE_CODE = `<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; margin: 0; padding: 20px; color: #0f172a; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); max-width: 560px; margin: 0 auto; }
+    h3 { margin: 0 0 8px; color: #1e293b; }
+    .device { font-size: 22px; font-weight: 800; text-align: center; padding: 24px; background: #eff6ff; color: #1d4ed8; border-radius: 12px; margin: 16px 0; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { padding: 14px; font-size: 15px; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; transition: 0.2s; }
+    .in-btn { background: #2563eb; color: #fff; }
+    .out-btn { background: #059669; color: #fff; }
+    .status { text-align: center; font-weight: 700; margin-top: 14px; min-height: 24px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h3>🎮 Төхөөрөмж ангилах интерактив дасгал</h3>
+    <p style="font-size:13px; color:#64748b; margin:0;">Дараах төхөөрөмжийг <strong>Оролтын</strong> эсвэл <strong>Гаралтын</strong> төхөөрөмж аль нь болохыг сонгоно уу.</p>
+    <div id="deviceBox" class="device">🖱️ Хулгана (Mouse)</div>
+    <div class="btns">
+      <button class="in-btn" onclick="check('input')">📥 Оролтын төхөөрөмж</button>
+      <button class="out-btn" onclick="check('output')">📤 Гаралтын төхөөрөмж</button>
+    </div>
+    <div id="feedback" class="status"></div>
+    <div style="text-align:center; font-size:13px; color:#475569; margin-top:8px;">Оноо: <strong id="score">0</strong> / 5</div>
+  </div>
+  <script>
+    const items = [
+      { name: '🖱️ Хулгана (Mouse)', type: 'input' },
+      { name: '🖨️ Принтер (Printer)', type: 'output' },
+      { name: '⌨️ Гар (Keyboard)', type: 'input' },
+      { name: '🖥️ Дэлгэц (Monitor)', type: 'output' },
+      { name: '🎤 Микрофон (Microphone)', type: 'input' }
+    ];
+    let idx = 0, score = 0;
+    function check(ans) {
+      if (idx >= items.length) return;
+      const fb = document.getElementById('feedback');
+      if (ans === items[idx].type) { score++; fb.style.color = '#059669'; fb.textContent = '✓ Зөв хариуллаа!'; }
+      else { fb.style.color = '#e11d48'; fb.textContent = '✗ Буруу байна!'; }
+      document.getElementById('score').textContent = score;
+      idx++;
+      setTimeout(() => {
+        if (idx < items.length) { document.getElementById('deviceBox').textContent = items[idx].name; fb.textContent = ''; }
+        else { document.getElementById('deviceBox').textContent = '🎉 Дууслаа! Нийт оноо: ' + score + ' / ' + items.length; }
+      }, 700);
+    }
+  <\/script>
+</body>
+</html>`;
+
+    function normalizeGradeLevel(val) {
+      if (!val) return '6-р анги';
+      const str = String(val).trim();
+      if (GRADE_LEVELS.includes(str)) return str;
+      const num = parseInt(str, 10);
+      if (!isNaN(num) && num >= 6 && num <= 12) return `${num}-р анги`;
+      return '6-р анги';
+    }
+
+    function encodeState(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const utf8Bytes = new TextEncoder().encode(jsonStr);
+      let binary = '';
+      for (let i = 0; i < utf8Bytes.length; i++) {
+        binary += String.fromCharCode(utf8Bytes[i] ^ SECRET_SALT.charCodeAt(i % SECRET_SALT.length));
+      }
+      return 'ENC_' + btoa(binary);
+    }
+
+    function decodeState(encoded) {
+      try {
+        if (!encoded || !encoded.startsWith('ENC_')) return null;
+        const binary = atob(encoded.slice(4));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i) ^ SECRET_SALT.charCodeAt(i % SECRET_SALT.length);
+        }
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getDefaultData() {
+      return {
+        googleScriptUrl: '',
+        teacherPin: '1234',
+        studentLessonPin: '2026',
+        isStudentLockMode: false,
+        allowLessonsInStudentMode: true,
+        activeClass: '6а',
+        students: [],
+        completedAttempts: [],
+        lessons: [
+          {
+            id: 'res_6_ppt_1',
+            gradeLevel: '6-р анги',
+            category: 'ppt',
+            chapter: '1-р бүлэг: Мэдээлэл',
+            title: 'Слайд 1: Мэдээлэл ба түүний дүрслэл',
+            embedUrl: '',
+            interactiveHtml: '',
+            fileData: null,
+            docxHtml: '',
+            content: '• Слайд 1: Мэдээллийн тухай үндсэн ойлголт\n• Слайд 2: Мэдээллийг хүлээн авах 5 мэдрэхүй\n• Слайд 3: Тоон, текст, зурган, дуун мэдээллийн жишээнүүд'
+          },
+          {
+            id: 'res_6_ws_1',
+            gradeLevel: '6-р анги',
+            category: 'worksheet',
+            chapter: '1-р бүлэг: Мэдээлэл',
+            title: 'Ажлын хуудас №1: Мэдээллийн хэлбэрүүдийг ангилах',
+            embedUrl: '',
+            interactiveHtml: '',
+            fileData: null,
+            docxHtml: '',
+            content: 'ДААЛГАВАР 1. Дараах жишээнүүдийг ямар төрлийн мэдээлэл болохыг харгалзуулан бичнэ үү:\n1) Гэрлэн дохионы улаан гэрэл → .........................\n2) Сургуулийн хонх дуугарах → .........................'
+          },
+          {
+            id: 'res_6_int_1',
+            gradeLevel: '6-р анги',
+            category: 'interactive',
+            chapter: '1-р бүлэг: Мэдээлэл',
+            title: 'Интерактив дасгал: Оролт ба Гаралтын төхөөрөмж ангилах',
+            embedUrl: '',
+            interactiveHtml: SAMPLE_INTERACTIVE_CODE,
+            fileData: null,
+            docxHtml: '',
+            content: 'Дээрх интерактив тоглоомыг ажиллаж 5 төхөөрөмжийг зөв ангилна уу.'
+          }
+        ],
+        exams: [
+          {
+            id: 'exam_sample_1',
+            title: '1-р бүлэг: Мэдээлэл ба Компьютер (Жишээ)',
+            gradeLevel: '6-р анги',
+            duration: 20,
+            active: true,
+            questions: [
+              {
+                text: 'Мэдээллийг боловсруулах, хадгалах, дамжуулах үндсэн төхөөрөмж аль нь вэ?',
+                options: ['Принтер', 'Компьютер', 'Сканер', 'Микрофон'],
+                correctIndex: 1
+              },
+              {
+                text: '1 Килобайт (1 KB) нь хэдэн байттай тэнцүү вэ?',
+                options: ['100 байт', '512 байт', '1024 байт', '1000 байт'],
+                correctIndex: 2
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let isStudentLessonUnlocked = false; // Сурагчийн горимд хичээл үзэх эрх нээгдсэн эсэх
+    let selectedLessonGrade = '6-р анги';
+    let selectedLessonCategory = 'ppt';
+    let selectedLessonId = null;
+    let currentEditingLessonId = null;
+    let tempAttachedFile = null;
+    let tempDocxHtml = '';
+    let selectedExamListFilter = 'ALL';
+    let currentEditingExamId = null;
+    let activeExamSession = null;
+    let examTimerInterval = null;
+    let currentSheetStudentsCache = [];
+
+    function loadState() {
+      const decoded = decodeState(localStorage.getItem(STORAGE_KEY));
+      if (decoded) {
+        if (!Array.isArray(decoded.completedAttempts)) decoded.completedAttempts = [];
+        if (!Array.isArray(decoded.lessons)) decoded.lessons = getDefaultData().lessons;
+        if (decoded.allowLessonsInStudentMode === undefined) decoded.allowLessonsInStudentMode = true;
+        if (!decoded.studentLessonPin) decoded.studentLessonPin = '2026';
+        if (Array.isArray(decoded.exams)) {
+          decoded.exams.forEach(ex => {
+            ex.gradeLevel = normalizeGradeLevel(ex.gradeLevel || ex.className);
+          });
+        }
+        return decoded;
+      }
+      return getDefaultData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, encodeState(appState));
+      } catch (e) {
+        alert('Хөтөчийн санах ой дүүрсэн тул файлын хэмжээг багасгаж оруулна уу.');
+      }
+    }
+
+    function calculateLevelAndGrade(score) {
+      if (score === null || score === undefined || score === '') {
+        return { level: '-', grade: '-', badgeClass: 'bg-slate-100 text-slate-500' };
+      }
+      const s = Number(score);
+      if (s >= 90) return { level: 'I', grade: 'A', badgeClass: 'bg-emerald-100 text-emerald-800' };
+      if (s >= 80) return { level: 'II', grade: 'B', badgeClass: 'bg-emerald-50 text-emerald-700' };
+      if (s >= 70) return { level: 'III', grade: 'C', badgeClass: 'bg-blue-100 text-blue-800' };
+      if (s >= 60) return { level: 'IV', grade: 'D', badgeClass: 'bg-blue-50 text-blue-700' };
+      if (s >= 50) return { level: 'V', grade: 'E', badgeClass: 'bg-amber-100 text-amber-800' };
+      if (s >= 40) return { level: 'VI', grade: 'F-', badgeClass: 'bg-amber-50 text-amber-700' };
+      if (s >= 30) return { level: 'VII', grade: 'Хангалтгүй', badgeClass: 'bg-rose-100 text-rose-700' };
+      return { level: 'VIII', grade: 'Хангалтгүй', badgeClass: 'bg-rose-200 text-rose-800' };
+    }
+
+    function setupAntiInspectProtection() {
+      document.addEventListener('contextmenu', e => {
+        if (appState.isStudentLockMode) e.preventDefault();
+      });
+      document.addEventListener('keydown', e => {
+        if (!appState.isStudentLockMode) return;
+        if (e.key === 'F12' || e.keyCode === 123) { e.preventDefault(); return false; }
+        if (e.ctrlKey && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) { e.preventDefault(); return false; }
+        if (e.ctrlKey && ['U', 'u'].includes(e.key)) { e.preventDefault(); return false; }
+      });
+    }
+
+    function checkUrlParamsForStudentLink() {
+      const params = new URLSearchParams(window.location.search);
+      const scriptFromUrl = params.get('api');
+      const modeFromUrl = params.get('mode');
+      const classFromUrl = params.get('class');
+
+      if (scriptFromUrl) appState.googleScriptUrl = decodeURIComponent(scriptFromUrl);
+      if (classFromUrl) appState.activeClass = classFromUrl;
+      if (modeFromUrl === 'student') {
+        appState.isStudentLockMode = true;
+        isStudentLessonUnlocked = false;
+      }
+      saveState();
+    }
+
+    function copyStudentShareLink() {
+      if (!appState.googleScriptUrl) {
+        alert('Эхлээд "Google Sheet / Тохиргоо" товч дээр дарж Google Apps Script URL-ээ холбоно уу!');
+        openTeacherSettingsModal();
+        return;
+      }
+      const baseUrl = window.location.href.split('?')[0];
+      const shareUrl = `${baseUrl}?mode=student&class=${encodeURIComponent(appState.activeClass)}&api=${encodeURIComponent(appState.googleScriptUrl)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert(`Сурагчдад илгээх линк хуулагдлаа!\n\n${shareUrl}\n\nСурагчдын хичээл үзэх код: ${appState.studentLessonPin}`);
+      }).catch(() => {
+        prompt('Доорх линкийг хуулж сурагчдад илгээнэ үү:', shareUrl);
+      });
+    }
+
+    async function syncExamsFromGoogleSheet(showNotify = false) {
+      if (!appState.googleScriptUrl) return;
+      try {
+        const res = await fetch(`${appState.googleScriptUrl}?action=getExams`);
+        const data = await res.json();
+        if (data && Array.isArray(data.exams)) {
+          data.exams.forEach(ex => {
+            ex.gradeLevel = normalizeGradeLevel(ex.gradeLevel || ex.className);
+          });
+          appState.exams = data.exams;
+          saveState();
+          renderExamList();
+          populateStudentExamsDropdown();
+          if (showNotify) alert(`Google Sheet-ээс ${data.exams.length} шалгалт шинэчлэгдлээ!`);
+        }
+      } catch (err) {
+        console.warn('Google Sheet-ээс шалгалт татахад алдаа:', err);
+      }
+    }
+
+    // ================= ХИЧЭЭЛ ТОВЧ ДЭЭР ДАРАХАД БАГШИЙН КОД ШАЛГАХ =================
+    function handleLessonsTabClick(event) {
+      event.stopPropagation();
+
+      // Шалгалт идэвхтэй явж байгаа үед хичээл рүү орохыг хориглоно
+      if (activeExamSession) {
+        alert('Шалгалт өгч байх үед хичээлийн материал руу нэвтрэх боломжгүй!');
+        return;
+      }
+
+      // Сурагчийн горим идэвхтэй бөгөөд хичээлийн код хараахан оруулаагүй бол код асууна
+      if (appState.isStudentLockMode && !isStudentLessonUnlocked) {
+        document.getElementById('studentLessonPinInput').value = '';
+        document.getElementById('studentLessonUnlockModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('studentLessonPinInput').focus(), 50);
+        return;
+      }
+
+      toggleLessonsGradeDropdown(event);
+    }
+
+    function verifyStudentLessonPin() {
+      const entered = document.getElementById('studentLessonPinInput').value.trim();
+      const expected = String(appState.studentLessonPin || '2026').trim();
+
+      if (entered === expected) {
+        isStudentLessonUnlocked = true;
+        closeModal('studentLessonUnlockModal');
+        updateLessonLockIconUI();
+        renderLessonsDropdownItems();
+        document.getElementById('lessonsGradeDropdownMenu').classList.remove('hidden');
+        const chevron = document.getElementById('lessonsDropdownChevron');
+        if (chevron) chevron.classList.add('rotate-180');
+        switchTab('lessons');
+      } else {
+        alert('Хичээлийн нууц код буруу байна! Багшаасаа кодоо асууна уу.');
+        document.getElementById('studentLessonPinInput').value = '';
+        document.getElementById('studentLessonPinInput').focus();
+      }
+    }
+
+    function updateLessonLockIconUI() {
+      const lockIcon = document.getElementById('lessonLockStatusIcon');
+      if (!lockIcon) return;
+      if (appState.isStudentLockMode && !isStudentLessonUnlocked) {
+        lockIcon.classList.remove('hidden');
+      } else {
+        lockIcon.classList.add('hidden');
+      }
+    }
+
+    function toggleLessonsGradeDropdown(event) {
+      event.stopPropagation();
+      const menu = document.getElementById('lessonsGradeDropdownMenu');
+      const chevron = document.getElementById('lessonsDropdownChevron');
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        renderLessonsDropdownItems();
+        menu.classList.remove('hidden');
+        if (chevron) chevron.classList.add('rotate-180');
+      } else {
+        closeLessonsGradeDropdown();
+      }
+    }
+
+    function closeLessonsGradeDropdown() {
+      const menu = document.getElementById('lessonsGradeDropdownMenu');
+      const chevron = document.getElementById('lessonsDropdownChevron');
+      if (menu) menu.classList.add('hidden');
+      if (chevron) chevron.classList.remove('rotate-180');
+    }
+
+    function renderLessonsDropdownItems() {
+      const container = document.getElementById('lessonsDropdownItems');
+      if (!container) return;
+      container.innerHTML = '';
+      GRADE_LEVELS.forEach(grade => {
+        const isSelected = grade === selectedLessonGrade;
+        const count = appState.lessons.filter(l => l.gradeLevel === grade).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          selectLessonGrade(grade);
+          closeLessonsGradeDropdown();
+          switchTab('lessons');
+        };
+        btn.className = `w-full px-3.5 py-2 text-left text-xs font-bold flex items-center justify-between transition ${
+          isSelected ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'
+        }`;
+        btn.innerHTML = `
+          <span class="flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-blue-600' : 'bg-slate-300'}"></span>
+            <span>${grade}</span>
+          </span>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+            isSelected ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-500'
+          }">${count}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('lessonsTabWrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeLessonsGradeDropdown();
+      }
+    });
+
+    async function initApp() {
+      checkUrlParamsForStudentLink();
+      setupAntiInspectProtection();
+      document.getElementById('activeClassSelect').value = appState.activeClass;
+      document.getElementById('studentClassSelect').value = appState.activeClass;
+      syncLessonGradeWithClass(appState.activeClass);
+      updateGoogleStatusBanner();
+      applyLockModeUI();
+
+      if (appState.googleScriptUrl) {
+        await syncExamsFromGoogleSheet(false);
+      }
+
+      renderLessonsView();
+      renderGradebook();
+      renderExamList();
+      if (appState.exams.length > 0) {
+        loadExamIntoEditor(appState.exams[0].id);
+      } else {
+        createNewExamTemplate();
+      }
+      handleStudentClassSelect();
+      lucide.createIcons();
+    }
+
+    function syncLessonGradeWithClass(cls) {
+      selectedLessonGrade = normalizeGradeLevel(cls);
+      const badge = document.getElementById('navSelectedGradeBadge');
+      if (badge) badge.textContent = selectedLessonGrade;
+    }
+
+    function updateGoogleStatusBanner() {
+      const banner = document.getElementById('googleSyncStatusBanner');
+      if (appState.googleScriptUrl) {
+        banner.innerHTML = `<span class="text-teal-700 font-bold">● Google Sheet холбогдсон</span> — Хичээлийн код: <strong class="text-blue-700">${escapeHtml(appState.studentLessonPin)}</strong>`;
+      } else {
+        banner.innerHTML = `Google Sheet холбоогүй байна • Сурагчийн хичээл үзэх код: <strong class="text-blue-700">${escapeHtml(appState.studentLessonPin)}</strong>`;
+      }
+    }
+
+    function applyLockModeUI() {
+      const teacherHeader = document.getElementById('teacherHeaderControls');
+      const studentHeader = document.getElementById('studentLockHeaderControls');
+      const teacherTabs = document.querySelectorAll('.teacher-only-tab');
+      const lessonsWrapper = document.getElementById('lessonsTabWrapper');
+      const addLessonBtn = document.getElementById('addLessonTeacherBtn');
+
+      if (appState.isStudentLockMode) {
+        isStudentLessonUnlocked = false;
+        teacherHeader.classList.add('hidden');
+        studentHeader.classList.remove('hidden');
+        studentHeader.classList.add('flex');
+        teacherTabs.forEach(t => t.classList.add('hidden'));
+        if (addLessonBtn) addLessonBtn.classList.add('hidden');
+
+        if (appState.allowLessonsInStudentMode) {
+          lessonsWrapper.classList.remove('hidden');
+        } else {
+          lessonsWrapper.classList.add('hidden');
+        }
+        updateLessonLockIconUI();
+        switchTab('student-portal');
+      } else {
+        isStudentLessonUnlocked = true;
+        teacherHeader.classList.remove('hidden');
+        studentHeader.classList.add('hidden');
+        studentHeader.classList.remove('flex');
+        teacherTabs.forEach(t => t.classList.remove('hidden'));
+        lessonsWrapper.classList.remove('hidden');
+        if (addLessonBtn) addLessonBtn.classList.remove('hidden');
+        updateLessonLockIconUI();
+        switchTab('gradebook');
+      }
+      renderLessonsView();
+      lucide.createIcons();
+    }
+
+    function enableStudentLockMode() {
+      appState.isStudentLockMode = true;
+      isStudentLessonUnlocked = false;
+      saveState();
+      applyLockModeUI();
+      resetStudentPortalToLogin();
+    }
+
+    function openTeacherUnlockModal() {
+      document.getElementById('unlockPinInput').value = '';
+      document.getElementById('teacherUnlockModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('unlockPinInput').focus(), 50);
+    }
+
+    function verifyTeacherUnlockPin() {
+      const entered = document.getElementById('unlockPinInput').value.trim();
+      if (entered === appState.teacherPin) {
+        appState.isStudentLockMode = false;
+        isStudentLessonUnlocked = true;
+        saveState();
+        closeModal('teacherUnlockModal');
+        applyLockModeUI();
+        renderGradebook();
+      } else {
+        alert('Нууц код буруу байна!');
+      }
+    }
+
+    function switchTab(tabName) {
+      if (appState.isStudentLockMode && ['gradebook', 'exam-builder'].includes(tabName)) return;
+      if (tabName === 'lessons' && appState.isStudentLockMode && !isStudentLessonUnlocked) {
+        document.getElementById('studentLessonPinInput').value = '';
+        document.getElementById('studentLessonUnlockModal').classList.remove('hidden');
+        return;
+      }
+
+      ['lessons', 'gradebook', 'exam-builder', 'student-portal'].forEach(id => {
+        const view = document.getElementById('view-' + id);
+        const tab = document.getElementById('tab-' + id);
+        if (id === tabName) {
+          view.classList.remove('hidden');
+          if (tab) { tab.classList.add('tab-active'); tab.classList.remove('tab-inactive'); }
+        } else {
+          view.classList.add('hidden');
+          if (tab) { tab.classList.remove('tab-active'); tab.classList.add('tab-inactive'); }
+        }
+      });
+      if (tabName === 'student-portal') {
+        syncExamsFromGoogleSheet(false).then(() => handleStudentClassSelect());
+      }
+      if (tabName === 'lessons') renderLessonsView();
+      if (tabName === 'exam-builder') renderExamList();
+      lucide.createIcons();
+    }
+
+    function handleClassChange() {
+      appState.activeClass = document.getElementById('activeClassSelect').value;
+      document.getElementById('studentClassSelect').value = appState.activeClass;
+      syncLessonGradeWithClass(appState.activeClass);
+      saveState();
+      renderGradebook();
+      renderLessonsView();
+      handleStudentClassSelect();
+    }
+
+    // ================= ХИЧЭЭЛ & ИНТЕРАКТИВ =================
+    function selectLessonGrade(grade) {
+      selectedLessonGrade = grade;
+      selectedLessonId = null;
+      const badge = document.getElementById('navSelectedGradeBadge');
+      if (badge) badge.textContent = grade;
+      renderLessonsView();
+    }
+
+    function selectLessonCategory(cat) {
+      selectedLessonCategory = cat;
+      selectedLessonId = null;
+      renderLessonsView();
+    }
+
+    function getFileExtensionBadge(fileName) {
+      if (!fileName) return { ext: 'FILE', badge: 'bg-slate-100 text-slate-700' };
+      const lower = fileName.toLowerCase();
+      if (lower.endsWith('.pdf')) return { ext: 'PDF', badge: 'bg-rose-100 text-rose-700' };
+      if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return { ext: 'ППТ', badge: 'bg-orange-100 text-orange-700' };
+      if (lower.endsWith('.doc') || lower.endsWith('.docx')) return { ext: 'WORD', badge: 'bg-blue-100 text-blue-700' };
+      return { ext: 'FILE', badge: 'bg-slate-100 text-slate-700' };
+    }
+
+    function transformToEmbeddableUrl(url) {
+      if (!url) return null;
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
+      if (url.includes('docs.google.com/presentation')) return url.replace(/\/(edit|view).*$/, '/embed?start=false&loop=false&delayms=3000');
+      if (url.includes('docs.google.com/document')) return url.replace(/\/(edit|view).*$/, '/preview');
+      if (url.includes('canva.com/design/') && !url.includes('?embed')) return url.split('?')[0].replace(/\/(edit|view)$/, '/view?embed');
+      if (url.includes('wordwall.net/resource/') || url.includes('wordwall.net/play/')) return url.replace('/resource/', '/embed/').replace('/play/', '/embed/');
+      if (url.includes('learningapps.org/watch?v=') || url.includes('learningapps.org/display?v=')) return url.replace('watch?v=', 'watch?app=').replace('display?v=', 'watch?app=');
+      if (url.startsWith('http://') || url.startsWith('https://')) return url;
+      return null;
+    }
+
+    function renderLessonsView() {
+      const badge = document.getElementById('navSelectedGradeBadge');
+      if (badge) badge.textContent = selectedLessonGrade;
+      const mainHeading = document.getElementById('selectedGradeMainHeading');
+      if (mainHeading) mainHeading.textContent = `${selectedLessonGrade}ийн хичээлийн сан`;
+
+      const gradeItems = appState.lessons.filter(l => l.gradeLevel === selectedLessonGrade);
+      ['ppt', 'worksheet', 'interactive'].forEach(cat => {
+        const btn = document.getElementById('subcat-' + cat);
+        const countBadge = document.getElementById('count-' + cat);
+        const catCount = gradeItems.filter(l => l.category === cat).length;
+        countBadge.textContent = catCount;
+
+        if (cat === selectedLessonCategory) {
+          btn.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${CATEGORY_META[cat].activeBtn}`;
+          countBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-white/25 text-white';
+        } else {
+          btn.className = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+          countBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-white text-slate-600';
+        }
+      });
+
+      const query = (document.getElementById('lessonSearchInput').value || '').trim().toLowerCase();
+      const filtered = gradeItems.filter(l => {
+        const matchCat = l.category === selectedLessonCategory;
+        const matchQuery = !query || l.title.toLowerCase().includes(query) || (l.chapter || '').toLowerCase().includes(query) || (l.content || '').toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+
+      const catTitle = CATEGORY_META[selectedLessonCategory].label;
+      document.getElementById('lessonListHeaderTitle').textContent = `${selectedLessonGrade} • ${catTitle}`;
+      document.getElementById('lessonCountTag').textContent = `${filtered.length}`;
+
+      const listContainer = document.getElementById('lessonsSidebarList');
+      listContainer.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center space-y-2"><p class="text-xs font-semibold text-slate-500">${selectedLessonGrade}ийн "${catTitle}" хэсэгт материал оруулаагүй байна.</p></div>`;
+        document.getElementById('lessonDetailCard').innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-16 space-y-3"><div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center"><i data-lucide="folder-open" class="w-6 h-6"></i></div><p class="text-sm font-bold text-slate-700">${selectedLessonGrade} — ${catTitle} хоосон байна</p></div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      if (!filtered.some(l => l.id === selectedLessonId)) selectedLessonId = filtered[0].id;
+
+      filtered.forEach((lesson, idx) => {
+        const isSelected = lesson.id === selectedLessonId;
+        const fileMeta = lesson.fileData ? getFileExtensionBadge(lesson.fileData.name) : null;
+        const hasInteractiveCode = Boolean(lesson.interactiveHtml && lesson.interactiveHtml.trim());
+        const card = document.createElement('div');
+        card.onclick = () => { selectedLessonId = lesson.id; renderLessonsView(); };
+        card.className = `p-4 rounded-2xl border cursor-pointer transition ${isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white text-slate-800 border-slate-200/80 hover:border-blue-300 hover:bg-blue-50/30'}`;
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${isSelected ? 'bg-white/15 text-slate-200' : 'bg-slate-100 text-slate-500'}">${escapeHtml(lesson.chapter || `#${idx + 1}`)}</span>
+              ${hasInteractiveCode ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700">HTML/JS</span>` : ''}
+              ${fileMeta ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${fileMeta.badge}">${fileMeta.ext}</span>` : ''}
+            </div>
+            <h4 class="text-sm font-extrabold leading-snug">${escapeHtml(lesson.title)}</h4>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+
+      const activeLesson = filtered.find(l => l.id === selectedLessonId) || filtered[0];
+      renderLessonDetail(activeLesson);
+      lucide.createIcons();
+    }
+
+    function renderLessonDetail(lesson) {
+      const detailCard = document.getElementById('lessonDetailCard');
+      const embedUrl = transformToEmbeddableUrl(lesson.embedUrl);
+      const isTeacher = !appState.isStudentLockMode;
+      const catMeta = CATEGORY_META[lesson.category] || CATEGORY_META.ppt;
+      const fileData = lesson.fileData || null;
+      const isPdf = fileData && (fileData.type === 'application/pdf' || fileData.name.toLowerCase().endsWith('.pdf'));
+      const pdfViewSrc = isPdf ? `${fileData.dataUrl}#toolbar=0&navpanes=0` : '';
+      const hasInteractiveCode = Boolean(lesson.interactiveHtml && lesson.interactiveHtml.trim());
+
+      detailCard.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">${escapeHtml(lesson.gradeLevel)}</span>
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${catMeta.badge}">${catMeta.label}</span>
+                ${lesson.chapter ? `<span class="text-xs font-semibold text-slate-500">${escapeHtml(lesson.chapter)}</span>` : ''}
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">${escapeHtml(lesson.title)}</h2>
+            </div>
+
+            ${isTeacher ? `
+              <div class="flex items-center gap-2">
+                <button onclick="openLessonEditorModal('${lesson.id}')" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>Засах</span>
+                </button>
+                <button onclick="deleteLesson('${lesson.id}')" class="inline-flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold px-3 py-2 rounded-xl transition">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          ${hasInteractiveCode ? `<div class="w-full h-[540px] rounded-2xl overflow-hidden border border-purple-200 bg-white shadow-sm"><iframe id="interactiveSandboxFrame" sandbox="allow-scripts allow-forms allow-modals" class="w-full h-full" frameborder="0"></iframe></div>` : ''}
+          ${isPdf ? `<div class="w-full h-[580px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm"><iframe src="${pdfViewSrc}" class="w-full h-full" frameborder="0"></iframe></div>` : ''}
+          ${embedUrl ? `<div class="aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm"><iframe src="${escapeHtml(embedUrl)}" class="w-full h-full" frameborder="0" allowfullscreen></iframe></div>` : ''}
+          ${lesson.docxHtml ? `<div class="docx-preview text-sm sm:text-base text-slate-800 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-2">${lesson.docxHtml}</div>` : (lesson.content ? `<div class="lesson-content text-sm sm:text-base text-slate-700 bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200/70">${escapeHtml(lesson.content)}</div>` : '')}
+
+          <div class="pt-3 flex justify-end">
+            <button onclick="switchTab('student-portal')" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+              <span>Шалгалт өгөх хэсэг рүү шилжих</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (hasInteractiveCode) {
+        const frame = document.getElementById('interactiveSandboxFrame');
+        if (frame) frame.srcdoc = lesson.interactiveHtml;
+      }
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function updateAttachedFileUI() {
+      const box = document.getElementById('attachedFilePreviewBox');
+      if (!tempAttachedFile) { box.classList.add('hidden'); return; }
+      const badgeInfo = getFileExtensionBadge(tempAttachedFile.name);
+      const badgeEl = document.getElementById('attachedFileTypeBadge');
+      badgeEl.textContent = badgeInfo.ext;
+      badgeEl.className = `text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${badgeInfo.badge}`;
+      document.getElementById('attachedFileNameText').textContent = tempAttachedFile.name;
+      document.getElementById('attachedFileSizeText').textContent = tempAttachedFile.sizeText || '';
+      box.classList.remove('hidden');
+    }
+
+    function clearAttachedLessonFile() { tempAttachedFile = null; tempDocxHtml = ''; updateAttachedFileUI(); }
+
+    function handleHtmlInteractiveFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        document.getElementById('lessonEditCategory').value = 'interactive';
+        updateLessonModalPlaceholders();
+        document.getElementById('lessonEditHtmlCode').value = e.target.result;
+        if (!document.getElementById('lessonEditTitle').value.trim()) {
+          document.getElementById('lessonEditTitle').value = file.name.replace(/\.(html?|htm)$/i, '');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function handleLessonFileAttach(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) { alert('Файлын хэмжээ 15MB-аас их байна.'); event.target.value = ''; return; }
+      const lower = file.name.toLowerCase();
+      if (!document.getElementById('lessonEditTitle').value.trim()) {
+        document.getElementById('lessonEditTitle').value = file.name.replace(/\.(docx?|pptx?|pdf)$/i, '');
+      }
+      if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) document.getElementById('lessonEditCategory').value = 'ppt';
+      else if (lower.endsWith('.doc') || lower.endsWith('.docx')) document.getElementById('lessonEditCategory').value = 'worksheet';
+      updateLessonModalPlaceholders();
+
+      const dataUrlReader = new FileReader();
+      dataUrlReader.onload = function (e) {
+        tempAttachedFile = { name: file.name, type: file.type || '', sizeText: formatFileSize(file.size), dataUrl: e.target.result };
+        updateAttachedFileUI();
+      };
+      dataUrlReader.readAsDataURL(file);
+
+      if (lower.endsWith('.docx')) {
+        const arrayReader = new FileReader();
+        arrayReader.onload = function (e) {
+          mammoth.convertToHtml({ arrayBuffer: e.target.result }).then(res => { tempDocxHtml = res.value || ''; }).catch(() => { tempDocxHtml = ''; });
+          mammoth.extractRawText({ arrayBuffer: e.target.result }).then(res => {
+            if (!document.getElementById('lessonEditContent').value.trim()) document.getElementById('lessonEditContent').value = res.value.trim();
+          }).catch(() => {});
+        };
+        arrayReader.readAsArrayBuffer(file);
+      } else { tempDocxHtml = ''; }
+      event.target.value = '';
+    }
+
+    function updateLessonModalPlaceholders() {
+      const cat = document.getElementById('lessonEditCategory').value;
+      const codeBox = document.getElementById('interactiveCodeFieldWrapper');
+      if (cat === 'interactive') codeBox.classList.remove('hidden');
+      else codeBox.classList.add('hidden');
+    }
+
+    function openLessonEditorModal(lessonId) {
+      currentEditingLessonId = lessonId;
+      if (lessonId) {
+        const lesson = appState.lessons.find(l => l.id === lessonId);
+        if (!lesson) return;
+        document.getElementById('lessonModalTitle').textContent = 'Материал засварлах';
+        document.getElementById('lessonEditGrade').value = lesson.gradeLevel;
+        document.getElementById('lessonEditCategory').value = lesson.category || 'ppt';
+        document.getElementById('lessonEditChapter').value = lesson.chapter || '';
+        document.getElementById('lessonEditTitle').value = lesson.title;
+        document.getElementById('lessonEditHtmlCode').value = lesson.interactiveHtml || '';
+        document.getElementById('lessonEditEmbedUrl').value = lesson.embedUrl || '';
+        document.getElementById('lessonEditContent').value = lesson.content || '';
+        tempAttachedFile = lesson.fileData ? { ...lesson.fileData } : null;
+        tempDocxHtml = lesson.docxHtml || '';
+      } else {
+        document.getElementById('lessonModalTitle').textContent = 'Шинэ материал оруулах';
+        document.getElementById('lessonEditGrade').value = selectedLessonGrade;
+        document.getElementById('lessonEditCategory').value = selectedLessonCategory;
+        document.getElementById('lessonEditChapter').value = '';
+        document.getElementById('lessonEditTitle').value = '';
+        document.getElementById('lessonEditHtmlCode').value = '';
+        document.getElementById('lessonEditEmbedUrl').value = '';
+        document.getElementById('lessonEditContent').value = '';
+        tempAttachedFile = null;
+        tempDocxHtml = '';
+      }
+      updateAttachedFileUI();
+      updateLessonModalPlaceholders();
+      document.getElementById('lessonEditorModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function saveLessonFromModal() {
+      const gradeLevel = document.getElementById('lessonEditGrade').value;
+      const category = document.getElementById('lessonEditCategory').value;
+      const chapter = document.getElementById('lessonEditChapter').value.trim();
+      const title = document.getElementById('lessonEditTitle').value.trim();
+      const interactiveHtml = document.getElementById('lessonEditHtmlCode').value.trim();
+      const embedUrl = document.getElementById('lessonEditEmbedUrl').value.trim();
+      const content = document.getElementById('lessonEditContent').value.trim();
+
+      if (!title) { alert('Материалын гарчгийг заавал бичнэ үү!'); return; }
+      if (!tempAttachedFile && !interactiveHtml && !embedUrl && !content) { alert('Файл, код, холбоос эсвэл тайлбар оруулна уу!'); return; }
+
+      if (currentEditingLessonId) {
+        const existing = appState.lessons.find(l => l.id === currentEditingLessonId);
+        if (existing) {
+          Object.assign(existing, { gradeLevel, category, chapter, title, interactiveHtml, embedUrl, content, fileData: tempAttachedFile, docxHtml: tempDocxHtml });
+          selectedLessonId = existing.id;
+        }
+      } else {
+        const newLesson = { id: 'res_' + Date.now(), gradeLevel, category, chapter, title, interactiveHtml, embedUrl, content, fileData: tempAttachedFile, docxHtml: tempDocxHtml };
+        appState.lessons.push(newLesson);
+        selectedLessonId = newLesson.id;
+      }
+      selectedLessonGrade = gradeLevel;
+      selectedLessonCategory = category;
+      saveState();
+      closeModal('lessonEditorModal');
+      renderLessonsView();
+    }
+
+    function deleteLesson(lessonId) {
+      if (!confirm('Энэ материалыг устгах уу?')) return;
+      appState.lessons = appState.lessons.filter(l => l.id !== lessonId);
+      if (selectedLessonId === lessonId) selectedLessonId = null;
+      saveState();
+      renderLessonsView();
+    }
+
+    // ================= GOOGLE SHEET-ЭЭС ДҮН ТАТАХ =================
+    async function syncStudentsFromGoogleSheet() {
+      if (!appState.googleScriptUrl) { openTeacherSettingsModal(); return; }
+      const cls = appState.activeClass;
+      try {
+        const res = await fetch(`${appState.googleScriptUrl}?className=${encodeURIComponent(cls)}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.students)) {
+          appState.students = appState.students.filter(s => s.className !== cls);
+          data.students.forEach(item => {
+            const parsedScore = item.score ? parseInt(String(item.score).replace('%', ''), 10) : null;
+            appState.students.push({
+              id: 'gs_' + cls + '_' + item.row,
+              name: item.name,
+              className: cls,
+              examScore: !isNaN(parsedScore) ? parsedScore : null,
+              lastExamTitle: item.completedExam || ''
+            });
+          });
+          saveState();
+          renderGradebook();
+        }
+      } catch (err) {
+        alert('Google Sheet-тэй холбогдоход алдаа гарлаа: ' + err.message);
+      }
+    }
+
+    // ================= ДҮНГИЙН ХҮСНЭГТ =================
+    function renderGradebook() {
+      const cls = appState.activeClass;
+      document.getElementById('currentClassLabel').textContent = cls;
+      const allClassStudents = appState.students.filter(s => s.className === cls);
+      const searchQ = (document.getElementById('studentSearchInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('gradeStatusFilter')?.value || 'all';
+
+      const filtered = allClassStudents.filter(st => {
+        const matchesName = !searchQ || st.name.toLowerCase().includes(searchQ);
+        const hasScore = st.examScore !== null && st.examScore !== undefined && st.examScore !== '';
+        if (statusFilter === 'completed' && !hasScore) return false;
+        if (statusFilter === 'pending' && hasScore) return false;
+        return matchesName;
+      });
+
+      const tbody = document.getElementById('gradebookTableBody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-xs sm:text-sm">Жагсаалт хоосон байна. <strong>"Sheet-ээс шинэчлэх"</strong> эсвэл <strong>"Excel оруулах"</strong> товчийг дарна уу.</td></tr>`;
+      } else {
+        filtered.forEach((st, idx) => {
+          const { level, grade, badgeClass } = calculateLevelAndGrade(st.examScore);
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition';
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-semibold text-slate-400 text-xs">${idx + 1}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(st.name)}</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(st.lastExamTitle || '-')}</td>
+            <td class="py-3 px-4 text-center">
+              <input type="number" min="0" max="100" value="${st.examScore !== null && st.examScore !== undefined ? st.examScore : ''}" placeholder="-"
+                onchange="updateStudentManualScore('${st.id}', this.value)"
+                class="w-16 text-center border border-slate-200 rounded-lg py-1 text-xs font-extrabold text-blue-700 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500" />
+            </td>
+            <td class="py-3 px-4 text-center"><span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold ${badgeClass}">${level}</span></td>
+            <td class="py-3 px-4 text-center text-xs font-bold text-slate-700">${grade}</td>
+            <td class="py-3 px-4 text-center">
+              <div class="inline-flex items-center gap-2">
+                <button onclick="resetStudentRetakePermission('${cls}', '${escapeHtml(st.name)}')" title="Дахин өгөх эрх нээх" class="text-slate-400 hover:text-amber-600 transition"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                <button onclick="deleteStudent('${st.id}')" title="Устгах" class="text-slate-400 hover:text-rose-600 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+      updateClassStatistics(allClassStudents);
+      lucide.createIcons();
+    }
+
+    function resetStudentRetakePermission(className, studentName) {
+      if (!confirm(`${studentName} сурагчийн дахин шалгалт өгөх эрхийг нээх үү?`)) return;
+      appState.completedAttempts = appState.completedAttempts.filter(a => !(a.className === className && a.studentName.trim().toLowerCase() === studentName.trim().toLowerCase()));
+      const st = appState.students.find(s => s.className === className && s.name.trim().toLowerCase() === studentName.trim().toLowerCase());
+      if (st) { st.examScore = null; st.lastExamTitle = ''; }
+      saveState();
+      renderGradebook();
+    }
+
+    function updateClassStatistics(classStudents) {
+      document.getElementById('statTotalStudents').textContent = classStudents.length;
+      const graded = classStudents.filter(s => s.examScore !== null && s.examScore !== undefined && s.examScore !== '');
+      if (graded.length === 0) {
+        document.getElementById('statClassAverage').textContent = '0%';
+        document.getElementById('statPassRate').textContent = '0%';
+        document.getElementById('statQualityRate').textContent = '0%';
+        return;
+      }
+      const sum = graded.reduce((acc, s) => acc + Number(s.examScore), 0);
+      document.getElementById('statClassAverage').textContent = Math.round(sum / graded.length) + '%';
+      document.getElementById('statPassRate').textContent = Math.round((graded.filter(s => Number(s.examScore) >= 40).length / graded.length) * 100) + '%';
+      document.getElementById('statQualityRate').textContent = Math.round((graded.filter(s => Number(s.examScore) >= 70).length / graded.length) * 100) + '%';
+    }
+
+    function updateStudentManualScore(studentId, val) {
+      const st = appState.students.find(s => s.id === studentId);
+      if (!st) return;
+      st.examScore = val === '' ? null : Math.max(0, Math.min(100, Number(val)));
+      saveState();
+      renderGradebook();
+    }
+
+    function addSingleStudent() {
+      const input = document.getElementById('newStudentNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      appState.students.push({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name, className: appState.activeClass, examScore: null, lastExamTitle: '' });
+      input.value = '';
+      saveState();
+      renderGradebook();
+    }
+
+    function deleteStudent(id) { appState.students = appState.students.filter(s => s.id !== id); saveState(); renderGradebook(); }
+
+    function clearCurrentClassStudents() {
+      if (!confirm(`${appState.activeClass} ангийн жагсаалтыг цэвэрлэх үү?`)) return;
+      appState.students = appState.students.filter(s => s.className !== appState.activeClass);
+      saveState();
+      renderGradebook();
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+          rows.forEach(row => {
+            if (!row || row.length === 0) return;
+            let candidate = '';
+            if (typeof row[0] === 'string' && isNaN(Number(row[0].trim()))) candidate = row[0].trim();
+            else if (row[1] && typeof row[1] === 'string') candidate = row[1].trim();
+            if (candidate.length >= 2 && !['нэр', 'овог нэр', 'сурагчийн овог нэр', 'name', '№', 'д/д'].includes(candidate.toLowerCase())) {
+              appState.students.push({ id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), name: candidate, className: appState.activeClass, examScore: null, lastExamTitle: '' });
+            }
+          });
+          saveState();
+          renderGradebook();
+        } catch (err) { alert('Excel уншихад алдаа гарлаа: ' + err.message); }
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportGradesToExcel() {
+      const cls = appState.activeClass;
+      const exportRows = appState.students.filter(s => s.className === cls).map((st, idx) => {
+        const { level, grade } = calculateLevelAndGrade(st.examScore);
+        return { '№': idx + 1, 'Анги': cls, 'Сурагчийн Овог Нэр': st.name, 'Шалгалтын сэдэв': st.lastExamTitle || '-', 'Шалгалтын дүн (%)': st.examScore ?? '', 'Түвшин': level, 'Үнэлгээ': grade };
+      });
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `${cls}_Дүн`);
+      XLSX.writeFile(wb, `MT_Shalgalt_Dun_${cls}.xlsx`);
+    }
+
+    // ================= ШАЛГАЛТЫН МАТЕРИАЛ БЭЛДЭХ =================
+    function renderExamGradeFilterPills() {
+      const container = document.getElementById('examGradeFilterPills');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const options = [{ key: 'ALL', label: 'Бүгд', count: appState.exams.length }];
+      GRADE_LEVELS.forEach(g => {
+        options.push({
+          key: g,
+          label: g.replace('-р анги', '-р'),
+          count: appState.exams.filter(ex => normalizeGradeLevel(ex.gradeLevel || ex.className) === g).length
+        });
+      });
+
+      options.forEach(opt => {
+        const isActive = selectedExamListFilter === opt.key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedExamListFilter = opt.key;
+          renderExamList();
+        };
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
+          isActive
+            ? 'bg-blue-600 text-white shadow-xs'
+            : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+        }`;
+        btn.innerHTML = `<span>${opt.label}</span><span class="${isActive ? 'text-blue-100' : 'text-slate-400'}">(${opt.count})</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderExamList() {
+      renderExamGradeFilterPills();
+      const container = document.getElementById('examListContainer');
+      container.innerHTML = '';
+
+      const filteredExams = appState.exams.filter(ex => {
+        if (selectedExamListFilter === 'ALL') return true;
+        return normalizeGradeLevel(ex.gradeLevel || ex.className) === selectedExamListFilter;
+      });
+
+      if (filteredExams.length === 0) {
+        container.innerHTML = `
+          <div class="p-5 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-500">
+            <strong>${selectedExamListFilter === 'ALL' ? '6–12-р анги' : selectedExamListFilter}</strong>-д одоогоор шалгалтын материал алга. <strong>"+ Шинэ материал"</strong> дарж үүсгэнэ үү.
+          </div>
+        `;
+        return;
+      }
+
+      filteredExams.forEach(ex => {
+        const isSelected = ex.id === currentEditingExamId;
+        const gradeLabel = normalizeGradeLevel(ex.gradeLevel || ex.className);
+        const div = document.createElement('div');
+        div.className = `p-3.5 rounded-xl border cursor-pointer transition ${isSelected ? 'border-blue-600 bg-blue-50/70' : 'border-slate-200 hover:bg-slate-50'}`;
+        div.onclick = () => loadExamIntoEditor(ex.id);
+        div.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-blue-100 text-blue-800">${escapeHtml(gradeLabel)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded ml-1 ${ex.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${ex.active ? 'Нээлттэй' : 'Хаалттай'}</span>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900 mt-1.5">${escapeHtml(ex.title)}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">${ex.questions.length} асуулт • ${ex.duration} мин</p>
+            </div>
+            <button onclick="event.stopPropagation(); deleteExamTemplate('${ex.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+      lucide.createIcons();
+    }
+
+    function createNewExamTemplate() {
+      const defaultGrade = selectedExamListFilter !== 'ALL'
+        ? selectedExamListFilter
+        : normalizeGradeLevel(appState.activeClass);
+
+      const newExam = {
+        id: 'exam_' + Date.now(),
+        title: `${defaultGrade} — Шинэ нэгж сэдвийн шалгалт`,
+        gradeLevel: defaultGrade,
+        duration: 25,
+        active: true,
+        questions: [{ text: '', options: ['', '', '', ''], correctIndex: 0 }]
+      };
+      appState.exams.unshift(newExam);
+      saveState();
+      renderExamList();
+      loadExamIntoEditor(newExam.id);
+    }
+
+    async function deleteExamTemplate(id) {
+      if (!confirm('Энэ шалгалтын материалыг устгах уу?')) return;
+      appState.exams = appState.exams.filter(e => e.id !== id);
+      saveState();
+      renderExamList();
+      if (appState.googleScriptUrl) {
+        fetch(appState.googleScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'deleteExam', examId: id })
+        }).catch(() => {});
+      }
+      if (appState.exams.length > 0) loadExamIntoEditor(appState.exams[0].id);
+      else createNewExamTemplate();
+    }
+
+    function loadExamIntoEditor(examId) {
+      currentEditingExamId = examId;
+      const ex = appState.exams.find(e => e.id === examId);
+      if (!ex) return;
+      document.getElementById('examTitleInput').value = ex.title;
+      document.getElementById('examGradeLevelInput').value = normalizeGradeLevel(ex.gradeLevel || ex.className);
+      document.getElementById('examDurationInput').value = ex.duration;
+      document.getElementById('examActiveCheckbox').checked = ex.active;
+      renderQuestionsBuilder(ex.questions);
+      renderExamList();
+    }
+
+    function setExamDurationPreset(mins) { document.getElementById('examDurationInput').value = mins; }
+
+    function renderQuestionsBuilder(questions) {
+      const container = document.getElementById('questionsBuilderContainer');
+      document.getElementById('questionCountBadge').textContent = questions.length;
+      container.innerHTML = '';
+      questions.forEach((q, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3 question-item-block';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-blue-700 bg-blue-100 px-2.5 py-1 rounded-md">Асуулт #${qIdx + 1}</span>
+            <button type="button" onclick="removeQuestionAt(${qIdx})" class="text-xs text-rose-600 hover:underline">Устгах</button>
+          </div>
+          <input type="text" value="${escapeHtml(q.text)}" placeholder="Асуултын өгүүлбэр..." class="q-text-input w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-medium" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${[0, 1, 2, 3].map(optIdx => `
+              <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
+                <input type="radio" name="correct_q_${qIdx}" ${q.correctIndex === optIdx ? 'checked' : ''} class="q-correct-radio w-4 h-4 text-emerald-600" />
+                <span class="text-xs font-bold text-slate-500">${['A', 'B', 'C', 'D'][optIdx]})</span>
+                <input type="text" value="${escapeHtml(q.options[optIdx] || '')}" placeholder="Хариулт ${['A', 'B', 'C', 'D'][optIdx]}" class="q-opt-input flex-1 text-xs focus:outline-none" />
+              </div>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function collectQuestionsFromDOM() {
+      const blocks = document.querySelectorAll('.question-item-block');
+      const result = [];
+      blocks.forEach(blk => {
+        const text = blk.querySelector('.q-text-input').value.trim();
+        const options = Array.from(blk.querySelectorAll('.q-opt-input')).map(inp => inp.value.trim());
+        let correctIndex = 0;
+        blk.querySelectorAll('.q-correct-radio').forEach((r, rIdx) => { if (r.checked) correctIndex = rIdx; });
+        result.push({ text, options, correctIndex });
+      });
+      return result;
+    }
+
+    function addEmptyQuestions(count) {
+      const ex = appState.exams.find(e => e.id === currentEditingExamId);
+      if (!ex) return;
+      ex.questions = collectQuestionsFromDOM();
+      for (let i = 0; i < count; i++) ex.questions.push({ text: '', options: ['', '', '', ''], correctIndex: 0 });
+      renderQuestionsBuilder(ex.questions);
+    }
+
+    function removeQuestionAt(idx) {
+      const ex = appState.exams.find(e => e.id === currentEditingExamId);
+      if (!ex) return;
+      ex.questions = collectQuestionsFromDOM();
+      ex.questions.splice(idx, 1);
+      renderQuestionsBuilder(ex.questions);
+    }
+
+    async function saveCurrentExam() {
+      const ex = appState.exams.find(e => e.id === currentEditingExamId);
+      if (!ex) return;
+      ex.title = document.getElementById('examTitleInput').value.trim() || 'Нэргүй шалгалт';
+      ex.gradeLevel = document.getElementById('examGradeLevelInput').value;
+      ex.duration = Math.max(1, Number(document.getElementById('examDurationInput').value) || 25);
+      ex.active = document.getElementById('examActiveCheckbox').checked;
+      ex.questions = collectQuestionsFromDOM().filter(q => q.text.length > 0);
+      saveState();
+      renderExamList();
+      populateStudentExamsDropdown();
+
+      if (appState.googleScriptUrl) {
+        const btn = document.getElementById('saveAndPublishExamBtn');
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>Илгээж байна...</span>';
+        try {
+          await fetch(appState.googleScriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'saveExam', exam: ex })
+          });
+          alert(`✓ "${ex.title}" (${ex.gradeLevel}) хадгалагдаж, сурагчид руу амжилттай илгээгдлээ!`);
+        } catch (err) {
+          alert('Дотоод санах ойд хадгалагдлаа, харин Google Sheet рүү илгээхэд алдаа гарлаа: ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+          lucide.createIcons();
+        }
+      } else {
+        alert(`"${ex.title}" (${ex.gradeLevel}) хадгалагдлаа!`);
+      }
+    }
+
+    function handleWordFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        mammoth.extractRawText({ arrayBuffer: e.target.result })
+          .then(result => {
+            document.getElementById('bulkQuestionsTextarea').value = result.value;
+            document.getElementById('bulkQuestionModal').classList.remove('hidden');
+          })
+          .catch(err => alert('Word уншихад алдаа гарлаа: ' + err.message));
+        event.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function openBulkQuestionModal() { document.getElementById('bulkQuestionsTextarea').value = ''; document.getElementById('bulkQuestionModal').classList.remove('hidden'); }
+
+    function parseBulkQuestionsText() {
+      const lines = document.getElementById('bulkQuestionsTextarea').value.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+      const parsed = [];
+      let currentQ = null;
+      lines.forEach(line => {
+        const optMatch = line.match(/^(\*?)([A-Da-dА-Да-д])[)\.]\s*(.+)$/);
+        if (optMatch && currentQ) {
+          if (currentQ.options.length < 4) {
+            if (optMatch[1] === '*') currentQ.correctIndex = currentQ.options.length;
+            currentQ.options.push(optMatch[3].trim());
+          }
+        } else {
+          if (currentQ && currentQ.options.length >= 2) {
+            while (currentQ.options.length < 4) currentQ.options.push('');
+            parsed.push(currentQ);
+          }
+          currentQ = { text: line.replace(/^\d+[)\.]\s*/, ''), options: [], correctIndex: 0 };
+        }
+      });
+      if (currentQ && currentQ.options.length >= 2) {
+        while (currentQ.options.length < 4) currentQ.options.push('');
+        parsed.push(currentQ);
+      }
+      if (parsed.length === 0) { alert('Тестийн загвар танигдсангүй.'); return; }
+      const ex = appState.exams.find(e => e.id === currentEditingExamId);
+      if (ex) {
+        ex.questions = [...collectQuestionsFromDOM().filter(q => q.text.length > 0), ...parsed];
+        renderQuestionsBuilder(ex.questions);
+      }
+      closeModal('bulkQuestionModal');
+    }
+
+    // ================= СУРАГЧИЙН ШАЛГАЛТ =================
+    async function handleStudentClassSelect() {
+      const cls = document.getElementById('studentClassSelect').value;
+      const dropdown = document.getElementById('studentNameDropdown');
+      const loadingTag = document.getElementById('studentListLoadingTag');
+
+      populateStudentExamsDropdown();
+      dropdown.innerHTML = '<option value="">-- Өөрийн нэрийг сонгоно уу --</option>';
+      currentSheetStudentsCache = [];
+
+      if (appState.googleScriptUrl) {
+        loadingTag.classList.remove('hidden');
+        try {
+          const res = await fetch(`${appState.googleScriptUrl}?className=${encodeURIComponent(cls)}`);
+          const data = await res.json();
+          if (data && Array.isArray(data.students) && data.students.length > 0) {
+            currentSheetStudentsCache = data.students;
+            data.students.forEach(st => {
+              const opt = document.createElement('option');
+              opt.value = st.name;
+              opt.textContent = st.completedExam ? `${st.name} (✓ Өгсөн)` : st.name;
+              dropdown.appendChild(opt);
+            });
+            loadingTag.classList.add('hidden');
+            checkStudentEligibility();
+            return;
+          }
+        } catch (err) { console.warn('Google Sheet нэрс татахад алдаа:', err); }
+        loadingTag.classList.add('hidden');
+      }
+
+      appState.students.filter(s => s.className === cls).forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.name;
+        opt.textContent = st.name;
+        dropdown.appendChild(opt);
+      });
+      checkStudentEligibility();
+    }
+
+    function populateStudentExamsDropdown() {
+      const cls = document.getElementById('studentClassSelect').value;
+      const targetGradeLevel = normalizeGradeLevel(cls);
+      const hintEl = document.getElementById('studentExamGradeHint');
+      if (hintEl) hintEl.textContent = targetGradeLevel;
+
+      const select = document.getElementById('studentExamSelect');
+      const openExams = appState.exams.filter(e => {
+        const exGrade = normalizeGradeLevel(e.gradeLevel || e.className);
+        return exGrade === targetGradeLevel && e.active && e.questions.length > 0;
+      });
+
+      select.innerHTML = '';
+      if (openExams.length === 0) {
+        select.innerHTML = `<option value="">${targetGradeLevel}-д одоогоор нээлттэй шалгалтын сэдэв алга</option>`;
+      } else {
+        openExams.forEach(ex => {
+          const opt = document.createElement('option');
+          opt.value = ex.id;
+          opt.textContent = `${ex.title} (${ex.questions.length} асуулт • ${ex.duration} мин)`;
+          select.appendChild(opt);
+        });
+      }
+      checkStudentEligibility();
+    }
+
+    function checkStudentEligibility() {
+      const cls = document.getElementById('studentClassSelect').value;
+      const selectedName = document.getElementById('studentNameDropdown').value;
+      const examId = document.getElementById('studentExamSelect').value;
+      const exam = appState.exams.find(e => e.id === examId);
+      const startBtn = document.getElementById('startExamBtn');
+      const alertBox = document.getElementById('alreadyTakenAlert');
+      const detailText = document.getElementById('alreadyTakenDetailText');
+
+      alertBox.classList.add('hidden');
+      if (!selectedName || !exam) { startBtn.disabled = true; return; }
+
+      const normName = selectedName.trim().toLowerCase();
+      const localAttempt = appState.completedAttempts.find(a => a.className === cls && a.studentName.trim().toLowerCase() === normName && (a.examId === exam.id || a.examTitle === exam.title));
+      const sheetEntry = currentSheetStudentsCache.find(s => s.name.trim().toLowerCase() === normName);
+      const takenInSheet = sheetEntry && sheetEntry.completedExam === exam.title && sheetEntry.score !== '';
+
+      if (localAttempt || takenInSheet) {
+        const prevScore = localAttempt ? `${localAttempt.score}%` : sheetEntry.score;
+        detailText.textContent = `"${exam.title}" шалгалтыг та өмнө нь өгсөн байна (Авсан дүн: ${prevScore}). Дахин өгөх боломжгүй.`;
+        alertBox.classList.remove('hidden');
+        startBtn.disabled = true;
+        lucide.createIcons();
+        return;
+      }
+      startBtn.disabled = false;
+    }
+
+    function startStudentExam() {
+      const cls = document.getElementById('studentClassSelect').value;
+      const studentName = document.getElementById('studentNameDropdown').value;
+      const examId = document.getElementById('studentExamSelect').value;
+      const exam = appState.exams.find(e => e.id === examId);
+      if (!studentName || !exam) return;
+
+      activeExamSession = { className: cls, studentName, exam, remainingSeconds: exam.duration * 60 };
+      document.getElementById('studentLoginCard').classList.add('hidden');
+      document.getElementById('studentResultCard').classList.add('hidden');
+      document.getElementById('studentActiveExamCard').classList.remove('hidden');
+      document.getElementById('activeExamStudentBadge').textContent = `${cls} анги • ${studentName}`;
+      document.getElementById('activeExamTitleDisplay').textContent = exam.title;
+
+      const area = document.getElementById('studentQuestionsRenderArea');
+      area.innerHTML = '';
+      exam.questions.forEach((q, idx) => {
+        const qBox = document.createElement('div');
+        qBox.className = 'p-5 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-3';
+        qBox.innerHTML = `
+          <p class="font-bold text-slate-900 text-sm sm:text-base"><span class="text-blue-600 mr-1">${idx + 1}.</span> ${escapeHtml(q.text)}</p>
+          <div class="space-y-2">
+            ${q.options.map((opt, oIdx) => opt ? `
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30 cursor-pointer transition">
+                <input type="radio" name="stu_ans_${idx}" value="${oIdx}" onchange="updateExamProgress()" class="w-4 h-4 text-blue-600" />
+                <span class="text-sm text-slate-800"><strong class="text-slate-500 mr-1">${['A', 'B', 'C', 'D'][oIdx]})</strong> ${escapeHtml(opt)}</span>
+              </label>
+            ` : '').join('')}
+          </div>
+        `;
+        area.appendChild(qBox);
+      });
+      updateExamProgress();
+      startExamCountdown();
+      lucide.createIcons();
+    }
+
+    function updateExamProgress() {
+      if (!activeExamSession) return;
+      const total = activeExamSession.exam.questions.length;
+      let answered = 0;
+      for (let i = 0; i < total; i++) {
+        if (document.querySelector(`input[name="stu_ans_${i}"]:checked`)) answered++;
+      }
+      document.getElementById('examProgressText').textContent = `${answered} / ${total} асуулт`;
+      document.getElementById('examProgressBar').style.width = `${total > 0 ? Math.round((answered / total) * 100) : 0}%`;
+    }
+
+    function startExamCountdown() {
+      if (examTimerInterval) clearInterval(examTimerInterval);
+      updateTimerUI();
+      examTimerInterval = setInterval(() => {
+        if (!activeExamSession) return;
+        activeExamSession.remainingSeconds--;
+        updateTimerUI();
+        if (activeExamSession.remainingSeconds <= 0) { clearInterval(examTimerInterval); submitStudentExam(true); }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      if (!activeExamSession) return;
+      const mins = Math.floor(activeExamSession.remainingSeconds / 60);
+      const secs = activeExamSession.remainingSeconds % 60;
+      document.getElementById('examTimerDisplay').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    async function submitStudentExam(isAutoTimeout) {
+      if (!activeExamSession) return;
+      if (!isAutoTimeout && !confirm('Шалгалтыг дуусгаж дүнгээ илгээх үү? (Илгээсний дараа дахин өгөх боломжгүй)')) return;
+
+      clearInterval(examTimerInterval);
+      const { className, studentName, exam } = activeExamSession;
+
+      let correctCount = 0;
+      exam.questions.forEach((q, idx) => {
+        const selected = document.querySelector(`input[name="stu_ans_${idx}"]:checked`);
+        if (selected && Number(selected.value) === q.correctIndex) correctCount++;
+      });
+
+      const percentScore = Math.round((correctCount / exam.questions.length) * 100);
+      const { level, grade } = calculateLevelAndGrade(percentScore);
+
+      appState.completedAttempts.push({ className, studentName, examId: exam.id, examTitle: exam.title, score: percentScore });
+      let targetStudent = appState.students.find(s => s.className === className && s.name.trim().toLowerCase() === studentName.trim().toLowerCase());
+      if (!targetStudent) {
+        appState.students.push({ id: 'st_' + Date.now(), name: studentName, className, examScore: percentScore, lastExamTitle: exam.title });
+      } else {
+        targetStudent.examScore = percentScore;
+        targetStudent.lastExamTitle = exam.title;
+      }
+      saveState();
+
+      const sheetBadge = document.getElementById('googleSheetSaveBadge');
+      sheetBadge.classList.add('hidden');
+
+      if (appState.googleScriptUrl) {
+        try {
+          await fetch(appState.googleScriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ className, studentName, examTitle: exam.title, percentScore, level, grade })
+          });
+          sheetBadge.textContent = '✓ Багшийн Google Sheet хүснэгтэд таны дүн шууд бичигдлээ!';
+          sheetBadge.classList.remove('hidden');
+        } catch (err) { console.error('Google Sheet илгээхэд алдаа:', err); }
+      }
+
+      document.getElementById('studentActiveExamCard').classList.add('hidden');
+      document.getElementById('studentResultCard').classList.remove('hidden');
+      document.getElementById('resultStudentSummary').textContent = `${className} ангийн сурагч ${studentName} — "${exam.title}" (${correctCount}/${exam.questions.length} зөв)`;
+      document.getElementById('resultScoreText').textContent = percentScore + '%';
+      document.getElementById('resultLevelText').textContent = level + ' түвшин';
+      document.getElementById('resultGradeText').textContent = grade;
+
+      activeExamSession = null;
+      lucide.createIcons();
+    }
+
+    function resetStudentPortalToLogin() {
+      if (examTimerInterval) clearInterval(examTimerInterval);
+      activeExamSession = null;
+      document.getElementById('studentNameDropdown').value = '';
+      document.getElementById('studentLoginCard').classList.remove('hidden');
+      document.getElementById('studentActiveExamCard').classList.add('hidden');
+      document.getElementById('studentResultCard').classList.add('hidden');
+      handleStudentClassSelect();
+    }
+
+    // ================= ТОХИРГОО =================
+    function openTeacherSettingsModal() {
+      document.getElementById('settingGoogleScriptUrl').value = appState.googleScriptUrl || '';
+      document.getElementById('settingTeacherPin').value = appState.teacherPin || '1234';
+      document.getElementById('settingStudentLessonPin').value = appState.studentLessonPin || '2026';
+      document.getElementById('settingAllowLessonsInStudentMode').checked = appState.allowLessonsInStudentMode !== false;
+      document.getElementById('teacherSettingsModal').classList.remove('hidden');
+    }
+
+    async function saveTeacherSettings() {
+      appState.googleScriptUrl = document.getElementById('settingGoogleScriptUrl').value.trim();
+      const pin = document.getElementById('settingTeacherPin').value.trim();
+      if (pin.length >= 4) appState.teacherPin = pin;
+
+      const lessonPin = document.getElementById('settingStudentLessonPin').value.trim();
+      if (lessonPin.length >= 1) appState.studentLessonPin = lessonPin;
+
+      appState.allowLessonsInStudentMode = document.getElementById('settingAllowLessonsInStudentMode').checked;
+      saveState();
+      updateGoogleStatusBanner();
+      applyLockModeUI();
+      closeModal('teacherSettingsModal');
+      if (appState.googleScriptUrl) {
+        await syncExamsFromGoogleSheet(false);
+        await syncStudentsFromGoogleSheet();
+      }
+      alert(`Тохиргоо хадгалагдлаа!\nСурагчийн хичээл үзэх код: ${appState.studentLessonPin}`);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
