@@ -155,7 +155,7 @@
         </div>
       </div>
 
- <!-- Үндсэн табууд -->
+<!-- Үндсэн табууд -->
 <nav id="mainNavTabs" class="flex items-center gap-6 border-t border-slate-100 overflow-visible">
 
   <!-- 1. Хичээл -->
@@ -163,10 +163,12 @@
     <button type="button" id="tab-lessons" onclick="handleLessonsTabClick(event)" class="tab-inactive py-3 text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 transition">
       <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i>
       <span class="font-bold text-blue-600">Хичээл</span>
-      <span id="navSelectedGradeBadge" class="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-lg">6-р анги</span>
+      <span id="navSelectedGradeBadge" class="hidden"></span>
       <i id="lessonsDropdownChevron" data-lucide="chevron-down" class="w-4 h-4 text-blue-600 transition-transform duration-200"></i>
     </button>
-    <div id="lessonsGradeDropdownMenu" class="hidden absolute left-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50"></div>
+    <div id="lessonsGradeDropdownMenu" class="hidden absolute left-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+      <div id="lessonsDropdownItems"></div>
+    </div>
   </div>
 
   <!-- 2. Шалгалтын материал бэлдэх -->
