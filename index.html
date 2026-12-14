@@ -915,6 +915,7 @@
     function loadState() {
       const decoded = decodeState(localStorage.getItem(STORAGE_KEY));
       if (decoded) {
+        if (!decoded.googleScriptUrl) decoded.googleScriptUrl = getDefaultData().googleScriptUrl;
         if (!Array.isArray(decoded.completedAttempts)) decoded.completedAttempts = [];
         if (!Array.isArray(decoded.lessons)) decoded.lessons = getDefaultData().lessons;
         if (Array.isArray(decoded.exams)) {
